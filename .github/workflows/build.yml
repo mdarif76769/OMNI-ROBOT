@@ -5,9 +5,6 @@ on:
   push:
     branches: [ main ]
 
-permissions:
-  contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,43 +12,29 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Prepare Arduino sketch folder
+      - name: Install latest arduino-cli
         run: |
-          set -e
-          mkdir -p OMNI-ROBOT
-          cp OMNI-ROBOT.ino OMNI-ROBOT/OMNI-ROBOT.ino
-
-      - name: Install arduino-cli
-        run: |
-          set -e
           BINDIR="$PWD/bin"
           mkdir -p "$BINDIR"
           curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR="$BINDIR" sh
           echo "$BINDIR" >> "$GITHUB_PATH"
           "$BINDIR/arduino-cli" version
 
-      - name: Install ESP8266 core and libraries
+      - name: Configure ESP8266 board package
         run: |
-          set -e
-          arduino-cli config init --overwrite
+          arduino-cli config init
           arduino-cli config add board_manager.additional_urls https://arduino.esp8266.com/stable/package_esp8266com_index.json
           arduino-cli core update-index
           arduino-cli core install esp8266:esp8266
-          arduino-cli lib install "Adafruit GFX Library" "Adafruit NeoMatrix" "Adafruit NeoPixel" "WebSockets"
 
       - name: Compile to BIN
         run: |
-          set -e
           mkdir -p build_out
-          arduino-cli compile \
-            --fqbn esp8266:esp8266:nodemcuv2 \
-            --export-binaries \
-            --output-dir build_out \
-            OMNI-ROBOT/OMNI-ROBOT.ino
+          arduino-cli compile --fqbn esp8266:esp8266:d1_mini --output-dir build_out OMNI-ROBOT/OMNI-ROBOT.ino
+          ls -la build_out
 
       - name: Upload BIN artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OMNI-ROBOT-ESP8266-BIN
+          name: esp8266-firmware-bin
           path: build_out/*.bin
-          if-no-files-found: error
