@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,15 +15,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install latest arduino-cli
-        run: |
-          BINDIR="$PWD/bin"
-          mkdir -p "$BINDIR"
-          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR="$BINDIR" sh
-          echo "$BINDIR" >> "$GITHUB_PATH"
-          "$BINDIR/arduino-cli" version
+      - name: Install arduino-cli
+        uses: arduino/setup-action@v2
+        with:
+          version: latest
 
-      - name: Configure ESP8266 board package
+      - name: Configure ESP8266 core
         run: |
           arduino-cli config init
           arduino-cli config add board_manager.additional_urls https://arduino.esp8266.com/stable/package_esp8266com_index.json
@@ -30,11 +30,14 @@ jobs:
       - name: Compile to BIN
         run: |
           mkdir -p build_out
-          arduino-cli compile --fqbn esp8266:esp8266:d1_mini --output-dir build_out OMNI-ROBOT/OMNI-BOT.ino
-          ls -la build_out
+          arduino-cli compile \
+            --fqbn esp8266:esp8266:nodemcuv2 \
+            --export-binaries \
+            --output-dir build_out \
+            OMNI-BOT.ino
 
       - name: Upload BIN artifact
         uses: actions/upload-artifact@v4
         with:
-          name: esp8266-ROBOT-bin
+          name: omni-bot-esp8266-bin
           path: build_out/*.bin
