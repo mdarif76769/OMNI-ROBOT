@@ -5,36 +5,70 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install latest arduino-cli
+      - name: Prepare sketch folder
         run: |
-          BINDIR="$PWD/bin"
-          mkdir -p "$BINDIR"
-          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR="$BINDIR" sh
-          echo "$BINDIR" >> "$GITHUB_PATH"
-          "$BINDIR/arduino-cli" version
+          set -e
+          mkdir -p OMNI-ROBOT
+          cp OMNI-ROBOT.ino OMNI-ROBOT/OMNI-ROBOT.ino
 
-      - name: Configure ESP8266 board package
+      - name: Setup Arduino CLI
+        uses: arduino/setup-action@v2
+        with:
+          version: latest
+
+      - name: Cache Arduino data
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: esp8266-omni-bot-v1
+
+      - name: Install ESP8266 core & libraries
         run: |
-          arduino-cli config init
+          set -e
+          arduino-cli config init --overwrite
           arduino-cli config add board_manager.additional_urls https://arduino.esp8266.com/stable/package_esp8266com_index.json
           arduino-cli core update-index
           arduino-cli core install esp8266:esp8266
+          arduino-cli lib install "Adafruit GFX Library" "Adafruit NeoMatrix" "Adafruit NeoPixel" "WebSockets"
 
       - name: Compile to BIN
         run: |
+          set -e
+          rm -rf build_out
           mkdir -p build_out
-          arduino-cli compile --fqbn esp8266:esp8266:d1_mini --output-dir build_out OMNI-ROBOT/OMNI-ROBOT.ino
-          ls -la build_out
+          arduino-cli compile \
+            --fqbn esp8266:esp8266:nodemcuv2 \
+            --export-binaries \
+            --output-dir build_out \
+            OMNI-ROBOT/OMNI-ROBOT.ino
+          echo "=== Generated BIN files ==="
+          find build_out OMNI-ROBOT -name "*.bin" -ls
 
       - name: Upload BIN artifact
         uses: actions/upload-artifact@v4
         with:
-          name: esp8266-firmware-bin
-          path: build_out/*.bin
+          name: OMNI-ROBOT-ESP8266-BIN
+          path: |
+            build_out/*.bin
+            OMNI-ROBOT/build/*/*.bin
+          if-no-files-found: error
+
+      - name: Attach BIN to latest tag/release (manual dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -e
+          BIN_FILE=$(find build_out -name "*.bin" | head -n 1)
+          echo "BIN ready at: $BIN_FILE"
