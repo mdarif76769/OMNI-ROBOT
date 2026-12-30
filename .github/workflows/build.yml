@@ -17,17 +17,23 @@ jobs:
 
       - name: Prepare Arduino sketch folder
         run: |
-          mkdir -p OMNI-BOT
-          cp OMNI-BOT.ino OMNI-BOT/OMNI-BOT.ino
+          set -e
+          mkdir -p OMNI-ROBOT
+          cp OMNI-ROBOT.ino OMNI-ROBOT/OMNI-ROBOT.ino
 
       - name: Install arduino-cli
-        uses: arduino/setup-action@v2
-        with:
-          version: latest
+        run: |
+          set -e
+          BINDIR="$PWD/bin"
+          mkdir -p "$BINDIR"
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR="$BINDIR" sh
+          echo "$BINDIR" >> "$GITHUB_PATH"
+          "$BINDIR/arduino-cli" version
 
       - name: Install ESP8266 core and libraries
         run: |
-          arduino-cli config init
+          set -e
+          arduino-cli config init --overwrite
           arduino-cli config add board_manager.additional_urls https://arduino.esp8266.com/stable/package_esp8266com_index.json
           arduino-cli core update-index
           arduino-cli core install esp8266:esp8266
@@ -35,6 +41,7 @@ jobs:
 
       - name: Compile to BIN
         run: |
+          set -e
           mkdir -p build_out
           arduino-cli compile \
             --fqbn esp8266:esp8266:nodemcuv2 \
@@ -45,8 +52,6 @@ jobs:
       - name: Upload BIN artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OMNI-BOT-ESP8266-BIN
-          path: |
-            build_out/*.bin
-            OMNI-BOT/build/*/*.bin
-        if-no-files-thought: warn
+          name: OMNI-ROBOT-ESP8266-BIN
+          path: build_out/*.bin
+          if-no-files-found: error
