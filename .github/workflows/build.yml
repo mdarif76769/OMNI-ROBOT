@@ -40,7 +40,7 @@ jobs:
             --fqbn esp8266:esp8266:nodemcuv2 \
             --export-binaries \
             --output-dir build_out \
-            OMNI-BOT/OMNI-BOT.ino
+            OMNI-ROBOT/OMNI-ROBOT.ino
 
       - name: Upload BIN artifact
         uses: actions/upload-artifact@v4
