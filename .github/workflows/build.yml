@@ -20,7 +20,7 @@ jobs:
         run: |
           set -e
           mkdir -p OMNI-ROBOT
-          cp OMNI-ROBOT.ino OMNI-ROBOT/OMNI-ROBOT.ino
+          cp OMNI-ROBOT.ino OMNI-ROBOT.ino
 
       - name: Setup Arduino CLI
         uses: arduino/setup-action@v2
@@ -53,7 +53,7 @@ jobs:
             --fqbn esp8266:esp8266:nodemcuv2 \
             --export-binaries \
             --output-dir build_out \
-            OMNI-ROBOT/OMNI-ROBOT.ino
+            OMNI-ROBOT.ino
           echo "=== Generated BIN files ==="
           find build_out OMNI-ROBOT -name "*.bin" -ls
 
